@@ -1,17 +1,30 @@
 
+import { db } from '../db';
+import { medicinesTable } from '../db/schema';
 import { type CreateMedicineInput, type Medicine } from '../schema';
 
-export async function createMedicine(input: CreateMedicineInput): Promise<Medicine> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is creating a new medicine entry in the inventory.
-  // Should validate medicine name uniqueness and set initial stock levels.
-  return Promise.resolve({
-    id: 0,
-    name: input.name,
-    description: input.description,
-    unit: input.unit,
-    stock_quantity: input.stock_quantity,
-    price: input.price,
-    created_at: new Date()
-  } as Medicine);
-}
+export const createMedicine = async (input: CreateMedicineInput): Promise<Medicine> => {
+  try {
+    // Insert medicine record
+    const result = await db.insert(medicinesTable)
+      .values({
+        name: input.name,
+        description: input.description,
+        unit: input.unit,
+        stock_quantity: input.stock_quantity,
+        price: input.price.toString() // Convert number to string for numeric column
+      })
+      .returning()
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    const medicine = result[0];
+    return {
+      ...medicine,
+      price: parseFloat(medicine.price) // Convert string back to number
+    };
+  } catch (error) {
+    console.error('Medicine creation failed:', error);
+    throw error;
+  }
+};

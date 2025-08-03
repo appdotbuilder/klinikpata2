@@ -1,17 +1,28 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type CreateUserInput, type User } from '../schema';
 
-export async function createUser(input: CreateUserInput): Promise<User> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is creating a new user account with hashed password.
-  // Should hash the password before storing in database and generate unique username if needed.
-  return Promise.resolve({
-    id: 0,
-    username: input.username,
-    password: '', // Password should be hashed
-    full_name: input.full_name,
-    role: input.role,
-    is_active: true,
-    created_at: new Date()
-  } as User);
-}
+export const createUser = async (input: CreateUserInput): Promise<User> => {
+  try {
+    // Hash the password (simple hash for now - in production would use bcrypt)
+    const hashedPassword = await Bun.password.hash(input.password);
+
+    // Insert user record
+    const result = await db.insert(usersTable)
+      .values({
+        username: input.username,
+        password: hashedPassword,
+        full_name: input.full_name,
+        role: input.role
+      })
+      .returning()
+      .execute();
+
+    const user = result[0];
+    return user;
+  } catch (error) {
+    console.error('User creation failed:', error);
+    throw error;
+  }
+};

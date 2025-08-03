@@ -1,9 +1,24 @@
 
+import { db } from '../db';
+import { usersTable } from '../db/schema';
 import { type User } from '../schema';
 
-export async function getUsers(): Promise<User[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is fetching all users from the database.
-  // Should exclude password field from returned data for security.
-  return [];
-}
+export const getUsers = async (): Promise<Omit<User, 'password'>[]> => {
+  try {
+    const results = await db.select({
+      id: usersTable.id,
+      username: usersTable.username,
+      full_name: usersTable.full_name,
+      role: usersTable.role,
+      is_active: usersTable.is_active,
+      created_at: usersTable.created_at
+    })
+    .from(usersTable)
+    .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch users:', error);
+    throw error;
+  }
+};
